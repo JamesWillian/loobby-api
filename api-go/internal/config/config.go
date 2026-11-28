@@ -80,7 +80,7 @@ type Config struct {
 }
 
 // ResendFromEmail: o remetente fixo do application.yaml do Kotlin.
-const ResendFromEmail = "Loobby <noreply@mail.loobby.app>"
+const ResendFromEmail = "4Players <noreply@mail.loobby.app>"
 
 // TLSEnabled informa se o servidor deve exigir TLS mutuo.
 func (c Config) TLSEnabled() bool { return c.TLSCertFile != "" }

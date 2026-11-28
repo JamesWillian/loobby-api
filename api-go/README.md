@@ -23,7 +23,10 @@ Onde o Go difere do Kotlin **de propósito**:
 - grava evento e detalhes numa transação só;
 - sorteia outro username quando o do anônimo colide (§28);
 - converte o anônimo que entra com uma conta Google nova no mesmo usuário, em vez
-  de criar outro (§33).
+  de criar outro (§33);
+- os e-mails (remetente, assunto e texto) e as páginas de confirmar e-mail e de
+  redefinir senha dizem 4Players: 19 cenários de cadastro e de reset do golden
+  foram regravados do Go.
 
 O resto, inclusive os defeitos, é reproduzido.
 
