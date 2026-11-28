@@ -70,6 +70,45 @@ func TestConviteDaUnica(t *testing.T) {
 	}
 }
 
+// A previa diz o jogo como os itens das listas: o definido, ou quem esta na
+// frente da votacao, com o empate.
+func TestConviteMostraOJogo(t *testing.T) {
+	f := newFixture(t)
+	creator, guest := f.user(), f.user()
+
+	fixed := f.create(creator, nil, createInput{
+		Name: "Zerar o Hades", Mode: ModeFixed, Platforms: []string{"PC"}, ScheduledAt: soon(),
+		Game: &gameInput{Name: "Hades"},
+	})
+	p, err := f.svc.Preview(f.ctx(), *fixed.InviteCode, guest)
+	if err != nil || p.Game == nil || p.Game.Name != "Hades" || len(p.Leading) != 0 || p.Tie {
+		t.Fatalf("jogo definido: %+v %v", p, err)
+	}
+
+	free := f.create(creator, nil, createInput{Name: "Livre", Mode: ModeFree, Platforms: []string{"PC"}, ScheduledAt: soon()})
+	if p, err = f.svc.Preview(f.ctx(), *free.InviteCode, guest); err != nil || p.Game != nil || p.Leading == nil || len(p.Leading) != 0 {
+		t.Fatalf("livre: sem jogo e com a lista vazia (nao null): %+v %v", p, err)
+	}
+
+	voting := f.create(creator, nil, votingIn("A", "B"))
+	code := *voting.InviteCode
+	if p, err = f.svc.Preview(f.ctx(), code, guest); err != nil || p.Game != nil || len(p.Leading) != 0 || p.Tie {
+		t.Fatalf("votacao sem voto: %+v %v", p, err)
+	}
+	f.vote(voting.ID, creator, gameID(t, voting, "B"))
+	if p, _ = f.svc.Preview(f.ctx(), code, guest); len(p.Leading) != 1 || p.Leading[0].Name != "B" || p.Tie {
+		t.Errorf("na frente: %+v tie=%v", p.Leading, p.Tie)
+	}
+	if _, err := f.svc.Join(f.ctx(), code, guest); err != nil {
+		t.Fatal(err)
+	}
+	f.respond(voting.ID, guest, StatusGoing)
+	f.vote(voting.ID, guest, gameID(t, voting, "A"))
+	if p, _ = f.svc.Preview(f.ctx(), code, guest); len(p.Leading) != 2 || !p.Tie || !p.Joined {
+		t.Errorf("empate: %+v tie=%v joined=%v", p.Leading, p.Tie, p.Joined)
+	}
+}
+
 func TestDaGameplayDoGrupoSaiSeDoGrupo(t *testing.T) {
 	f := newFixture(t)
 	owner, member := f.user(), f.user()

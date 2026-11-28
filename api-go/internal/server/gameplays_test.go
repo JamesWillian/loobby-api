@@ -143,7 +143,8 @@ func TestGameplaysPelaAPI(t *testing.T) {
 		InviteCode string `json:"inviteCode"`
 	}
 	_ = json.Unmarshal(rec.Body.Bytes(), &single)
-	expect(call("GET", "/v2/invites/"+single.InviteCode, as(anon, "ANON"), ""), http.StatusOK, `"joined":false`)
+	expect(call("GET", "/v2/invites/"+single.InviteCode, as(anon, "ANON"), ""), http.StatusOK, `"joined":false`,
+		`"game":{"gameId":null,"name":"Free Fire","coverUrl":null}`, `"leading":[]`, `"tie":false`)
 	expect(call("POST", "/v2/invites/"+single.InviteCode, as(anon, "ANON"), ""), http.StatusOK, `"myStatus":"PENDING"`, `"isAnonymous":true`)
 	expect(call("GET", "/v2/invites/$-NAOEXISTE", as(anon, "ANON"), ""), http.StatusNotFound, `"message":"Convite inválido"`)
 

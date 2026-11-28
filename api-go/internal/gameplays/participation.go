@@ -6,7 +6,6 @@ import (
 
 	"github.com/JamesWillian/loobby-api/api-go/internal/db"
 	"github.com/JamesWillian/loobby-api/api-go/internal/db/sqlc"
-	"github.com/JamesWillian/loobby-api/api-go/internal/platform"
 )
 
 // Respond e o Vou / Nao vou / Pendente. Passar para Pendente ou Nao vou apaga
@@ -36,7 +35,9 @@ func clearMyVotes(ctx context.Context, q *sqlc.Queries, st state) error {
 
 func normalizeCode(code string) string { return strings.ToUpper(strings.TrimSpace(code)) }
 
-// Preview: o que o convite da unica mostra antes de a pessoa entrar.
+// Preview: o que o convite da unica mostra antes de a pessoa entrar. Sai do
+// mesmo item das listas, entao o jogo (game, ou leading e tie na votacao) e
+// igual ao do Lobby.
 func (s *Service) Preview(ctx context.Context, code, userID string) (invitePreview, error) {
 	g, err := s.q.GetGameplayByInviteCode(ctx, normalizeCode(code))
 	if db.NotFound(err) {
@@ -45,26 +46,25 @@ func (s *Service) Preview(ctx context.Context, code, userID string) (invitePrevi
 	if err != nil {
 		return invitePreview{}, err
 	}
+	items, err := s.summaries(ctx, s.q, []sqlc.Gameplay{g}, userID, s.now())
+	if err != nil {
+		return invitePreview{}, err
+	}
 	rows, err := s.q.ListParticipantsOfGameplays(ctx, []string{g.ID})
 	if err != nil {
 		return invitePreview{}, err
 	}
-	users, err := people(ctx, s.q, []string{g.CreatorID})
-	if err != nil {
-		return invitePreview{}, err
-	}
-	now := s.now()
+	it := items[0]
 	p := invitePreview{
-		ID: g.ID, Name: g.Name, Mode: g.Mode, Platforms: platform.Decode(g.Platforms),
-		ScheduledAt: instant(g.ScheduledAt), AutoEndAt: instant(autoEndAt(g)), Status: statusOf(g, now),
-		EndedAt: instantPtr(endedAt(g, now)), Creator: refOf(users, g.CreatorID),
+		ID: it.ID, Name: it.Name, Mode: it.Mode, Platforms: it.Platforms,
+		ScheduledAt: it.ScheduledAt, AutoEndAt: it.AutoEndAt, Status: it.Status, EndedAt: it.EndedAt,
+		Creator: it.Creator, GoingCount: it.GoingCount, Game: it.Game, Leading: it.Leading, Tie: it.Tie,
 	}
+	// o item diz Pendente tambem para quem nao esta na gameplay
 	for _, r := range rows {
-		if r.Status == StatusGoing {
-			p.GoingCount++
-		}
 		if r.UserID == userID {
 			p.Joined = true
+			break
 		}
 	}
 	return p, nil
