@@ -45,7 +45,7 @@ func (s *Service) SendVerificationEmail(ctx context.Context, userID string) erro
 			return err
 		}
 		link := s.opts.BaseURL + "/auth/verify-email?token=" + token
-		return s.mail.Send(ctx, creds.Email, "Confirme seu email no Loobby", fill(verificationEmail, "$verifyUrl", link))
+		return s.mail.Send(ctx, creds.Email, "Confirme seu email no 4Players", fill(verificationEmail, "$verifyUrl", link))
 	})
 }
 
@@ -118,7 +118,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, emailAddr string) er
 			return err
 		}
 		link := s.opts.BaseURL + "/auth/reset-password?token=" + token
-		return s.mail.Send(ctx, creds.Email, "Redefinir senha — Loobby", fill(resetEmail, "$resetUrl", link))
+		return s.mail.Send(ctx, creds.Email, "Redefinir senha — 4Players", fill(resetEmail, "$resetUrl", link))
 	})
 }
 

@@ -25,7 +25,7 @@ func TestSendFalaComOResendComoOKotlin(t *testing.T) {
 	defer srv.Close()
 
 	html := "<a href=\"https://api.loobby.app/x?token=1\">\n  Confirmar \\ email\r\n</a>"
-	err := NewResend("re_chave", "Loobby <noreply@mail.loobby.app>", srv.URL).
+	err := NewResend("re_chave", "4Players <noreply@mail.loobby.app>", srv.URL).
 		Send(context.Background(), "fulano@loobby.app", "Redefinir senha — Loobby", html)
 	if err != nil {
 		t.Fatal(err)
@@ -34,7 +34,7 @@ func TestSendFalaComOResendComoOKotlin(t *testing.T) {
 		t.Errorf("requisicao: %+v", got)
 	}
 	to, _ := got.body["to"].([]any)
-	if got.body["from"] != "Loobby <noreply@mail.loobby.app>" || len(to) != 1 || to[0] != "fulano@loobby.app" ||
+	if got.body["from"] != "4Players <noreply@mail.loobby.app>" || len(to) != 1 || to[0] != "fulano@loobby.app" ||
 		got.body["subject"] != "Redefinir senha — Loobby" || got.body["html"] != html {
 		t.Errorf("corpo: %v", got.body)
 	}

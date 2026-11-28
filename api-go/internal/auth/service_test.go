@@ -180,7 +180,7 @@ func TestFalhaNoEmailNaoGravaToken(t *testing.T) {
 	}
 	var before string
 	_ = pool.QueryRow(ctx, `SELECT email_verification_token FROM user_credentials WHERE user_id = $1`, user).Scan(&before)
-	if before == "" || mail.count() != 1 || !strings.Contains(mail.sent[0], email+"|Confirme seu email no Loobby|") ||
+	if before == "" || mail.count() != 1 || !strings.Contains(mail.sent[0], email+"|Confirme seu email no 4Players|") ||
 		!strings.Contains(mail.sent[0], "https://api.loobby.app/auth/verify-email?token="+before) {
 		t.Fatalf("o email deveria levar o link com o token gravado (%q): %v", before, mail.sent)
 	}
