@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="index, follow">
-    <title>Política de Privacidade — Loobby</title>
+    <title>Política de Privacidade — 4Players</title>
     <style>
         :root {
             color-scheme: light dark;
@@ -116,23 +116,26 @@
 <body>
 <main>
 
-    <h1>Política de Privacidade — Loobby</h1>
-    <p class="updated"><strong>Última atualização:</strong> 17 de novembro de 2026</p>
+    <h1>Política de Privacidade — 4Players</h1>
+    <p class="updated"><strong>Última atualização:</strong> 28 de novembro de 2026</p>
+    <p><strong>O que mudou nesta versão:</strong> o Loobby passou a se chamar 4Players, e o app agora organiza gameplays online entre amigos. A política passa a descrever esses dados: participação, votação de jogos, comentários, denúncias e a biblioteca de jogos. Ela também cita o catálogo de jogos que o app usa (RAWG) e diz o que a exclusão de conta faz com cada dado.</p>
 
     <h2>1. Quem somos</h2>
-    <p>O Loobby é desenvolvido e operado por <strong>James Willian Da Mata</strong>, pessoa física, atuando como desenvolvedor independente. Para todos os efeitos da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD), atuo como <strong>controlador</strong> dos dados pessoais tratados pelo aplicativo Loobby.</p>
+    <p>O 4Players (antes chamado Loobby) é desenvolvido e operado por <strong>James Willian Da Mata</strong>, pessoa física, atuando como desenvolvedor independente. Para todos os efeitos da Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD), atuo como <strong>controlador</strong> dos dados pessoais tratados pelo aplicativo 4Players.</p>
     <p><strong>Contato:</strong> <a href="mailto:jammeswm@gmail.com">jammeswm@gmail.com</a></p>
-    <p>Esta política se aplica ao uso do aplicativo Loobby, disponível para Android e iOS, e descreve quais dados pessoais são coletados, como são utilizados, com quem são compartilhados, por quanto tempo são mantidos e quais são os seus direitos.</p>
+    <p>Esta política se aplica ao uso do aplicativo 4Players, para Android e iOS, e descreve quais dados pessoais são coletados, como são utilizados, com quem são compartilhados, por quanto tempo são mantidos e quais são os seus direitos.</p>
 
     <h2>2. Resumo rápido</h2>
     <ul>
-        <li>Coletamos <strong>e-mail, senha (em hash), nome de usuário</strong> e, opcionalmente, <strong>nome de exibição e foto de perfil</strong>.</li>
+        <li>Coletamos <strong>e-mail, senha (em hash) e nome de usuário</strong> e, se você quiser, <strong>nome de exibição e foto de perfil</strong>. Sem cadastro, você usa o app com uma <strong>conta anônima</strong>, sem e-mail.</li>
+        <li>Guardamos o que você faz no app: <strong>grupos, gameplays, participação (Vou / Não vou / Pendente), votos, comentários, denúncias e a sua biblioteca de jogos</strong>.</li>
+        <li>Quem participa das mesmas gameplays vê suas respostas, seus votos e seus comentários. Quando você vai a uma gameplay, essas pessoas veem também se você tem o jogo dela (<strong>o match</strong>). Sua biblioteca completa só você vê.</li>
         <li>Se você usar o login com Google, recebemos do Google <strong>e-mail, nome, foto</strong> e um identificador único da conta.</li>
-        <li>No app Android, coletamos <strong>estatísticas de uso</strong> e <strong>relatórios de falhas</strong> por meio do Google (Firebase). Elas não ficam ligadas à sua conta e não são usadas para publicidade.</li>
+        <li>No app Android, coletamos <strong>estatísticas de uso</strong> e <strong>relatórios de falhas</strong> por meio do Google (Firebase). Eles não ficam ligados à sua conta e não são usados para publicidade.</li>
         <li>Não pedimos acesso à <strong>localização</strong> do aparelho, e não coletamos <strong>lista de contatos</strong>, <strong>dados de cartão</strong> nem <strong>identificadores de publicidade</strong>.</li>
-        <li>Compartilhamos dados com poucos prestadores: <strong>Google</strong> (login, notificações, estatísticas de uso e relatórios de falhas), <strong>Resend</strong> (envio de e-mails), <strong>Oracle Cloud</strong> e <strong>Supabase</strong> (hospedagem e banco de dados).</li>
+        <li>Compartilhamos dados com poucos prestadores: <strong>Google</strong> (login, notificações, estatísticas de uso e relatórios de falhas), <strong>Resend</strong> (envio de e-mails), <strong>Oracle Cloud</strong> e <strong>Supabase</strong> (hospedagem e banco de dados) e <strong>RAWG</strong> (catálogo de jogos).</li>
         <li>Você pode <strong>excluir sua conta a qualquer momento</strong> dentro do app. Seus dados pessoais são removidos imediatamente.</li>
-        <li>O Loobby é destinado a usuários de <strong>13 anos ou mais</strong>.</li>
+        <li>O 4Players é destinado a usuários de <strong>13 anos ou mais</strong>.</li>
     </ul>
 
     <h2>3. Dados que coletamos</h2>
@@ -146,15 +149,22 @@
             <tbody>
                 <tr><td>E-mail</td><td>Cadastro com e-mail e senha, ou login com Google</td><td>Sim</td></tr>
                 <tr><td>Senha (apenas em hash bcrypt)</td><td>Cadastro com e-mail e senha</td><td>Sim, se não usar Google</td></tr>
-                <tr><td>Nome de usuário (username)</td><td>Cadastro</td><td>Sim</td></tr>
-                <tr><td>Nome de exibição</td><td>Edição de perfil</td><td>Não</td></tr>
+                <tr><td>Nome de usuário (username)</td><td>Cadastro (na conta anônima, gerado pelo app)</td><td>Sim</td></tr>
+                <tr><td>Nome de exibição ou apelido</td><td>Edição de perfil</td><td>Não</td></tr>
                 <tr><td>Foto de perfil</td><td>Edição de perfil</td><td>Não</td></tr>
-                <tr><td>Nome, descrição e imagem de capa de grupo</td><td>Ao criar um grupo</td><td>Conforme uso do app</td></tr>
-                <tr><td>Nome, descrição, data, local (texto livre) e preço por participante de evento</td><td>Ao criar um evento</td><td>Conforme uso do app</td></tr>
-                <tr><td>Observação no RSVP (até 255 caracteres)</td><td>Ao confirmar presença</td><td>Não</td></tr>
+                <tr><td>Nome, descrição e imagem de capa de grupo</td><td>Ao criar ou editar um grupo</td><td>Conforme uso do app</td></tr>
+                <tr><td>Nome (até 100 caracteres), descrição (até 500), data e hora, plataforma, modo e jogo ou jogos de uma gameplay</td><td>Ao criar ou editar uma gameplay</td><td>Conforme uso do app</td></tr>
+                <tr><td>Participação numa gameplay (Vou, Não vou ou Pendente)</td><td>Ao responder</td><td>Não</td></tr>
+                <tr><td>Votos nos jogos de uma gameplay, em cada rodada</td><td>Ao votar</td><td>Não</td></tr>
+                <tr><td>Jogos que você põe numa votação ou na biblioteca de um grupo</td><td>Ao adicionar</td><td>Não</td></tr>
+                <tr><td>Comentários (até 1.000 caracteres)</td><td>Ao comentar numa gameplay</td><td>Não</td></tr>
+                <tr><td>Denúncia de comentário, com motivo opcional (até 500 caracteres)</td><td>Ao denunciar</td><td>Não</td></tr>
+                <tr><td>Biblioteca: os jogos que você guarda e em quais plataformas você os tem ("tenho o jogo")</td><td>Ao montar sua biblioteca no Perfil</td><td>Não</td></tr>
             </tbody>
         </table>
     </div>
+    <p><strong>Conta anônima.</strong> Você pode usar o 4Players sem cadastro. Nesse caso, criamos uma conta sem e-mail e sem senha, com um nome gerado pelo app (como <code>user_1a2b3c</code>), que você pode trocar por um apelido. A conta anônima entra em grupos e gameplays por convite e tem biblioteca. Ela não vota, não comenta e não responde Vou ou Não vou. Se você criar uma conta depois, com e-mail ou Google, o que fez como anônimo continua na conta nova.</p>
+    <p><strong>Versões anteriores (Loobby 1.x).</strong> Até a versão 1.3.1, o app organizava eventos com confirmação de presença (RSVP). Esses dados continuam guardados e seguem esta política, mas não aparecem no 4Players. São eles: o nome, a descrição, a data, o local (texto livre) e o preço por participante dos eventos, e a resposta e a observação (até 255 caracteres) de cada RSVP. Quem ainda usa uma versão 1.x continua vendo e criando eventos.</p>
 
     <h3>3.2 Dados recebidos de terceiros</h3>
     <p>Se você optar por entrar com sua conta Google, recebemos do Google:</p>
@@ -168,14 +178,14 @@
 
     <h3>3.3 Dados técnicos</h3>
     <ul>
-        <li><strong>Token de notificação push</strong> (Firebase Cloud Messaging) associado ao seu dispositivo, para envio de notificações sobre seus eventos.</li>
+        <li><strong>Token de notificação push</strong> (Firebase Cloud Messaging) associado ao seu dispositivo, para avisar sobre as gameplays dos seus grupos (por exemplo, uma gameplay nova, um desempate aberto ou o lembrete antes do início) e, nas versões 1.x, sobre seus eventos.</li>
         <li><strong>Estado da conexão de rede</strong> do dispositivo, usado apenas em memória para indicar se o app está online ou offline. Não é transmitido aos nossos servidores.</li>
     </ul>
 
     <h3>3.4 Estatísticas de uso e relatórios de falhas (app Android)</h3>
     <p>No aplicativo Android, usamos dois serviços do Google (Firebase) para saber como o app é usado e para corrigir falhas. Eles coletam automaticamente:</p>
     <ul>
-        <li><strong>Estatísticas de uso</strong> (Google Analytics para Firebase): quais telas são abertas, quais ações são realizadas (por exemplo, "criou um evento", "confirmou presença", "entrou com Google"), tempo de uso e abertura de notificações. Registramos apenas o tipo da ação. <strong>Não vão</strong> seu nome, e-mail, textos digitados, códigos de convite, nomes de grupos, de eventos ou de jogos, nem identificadores da sua conta, de grupos ou de eventos.</li>
+        <li><strong>Estatísticas de uso</strong> (Google Analytics para Firebase): quais telas são abertas, quais ações são realizadas (por exemplo, "criou uma gameplay", "votou", "respondeu Vou", "entrou com Google"), tempo de uso e abertura de notificações. Registramos apenas o tipo da ação. <strong>Não vão</strong> seu nome, e-mail, apelido, textos digitados (como comentários e buscas), códigos de convite, nomes de grupos, de gameplays ou de jogos, nem identificadores da sua conta, de grupos ou de gameplays.</li>
         <li><strong>Relatórios de falhas</strong> (Firebase Crashlytics): quando o app falha, o registro técnico da falha (o ponto do código onde ocorreu e o estado do app e do aparelho naquele momento) e a sequência de ações no app que veio antes dela. O app foi construído para não incluir dados pessoais nesses registros. A mensagem técnica de uma falha grave é gerada pelo sistema e pode, excepcionalmente, conter um trecho do dado que estava sendo processado.</li>
         <li><strong>Identificadores de instalação</strong>: códigos aleatórios gerados pelo Firebase para cada instalação do app, usados para contar instalações ativas e quantas foram afetadas por uma falha. Não são ligados à sua conta nem ao seu e-mail, e mudam se você reinstalar o app.</li>
         <li><strong>Dados do aparelho e do app</strong>: modelo, versão do Android, idioma e versão do app.</li>
@@ -183,17 +193,34 @@
     </ul>
     <p>Essas informações não são usadas para publicidade: o identificador de publicidade do Android não é coletado e a personalização de anúncios está desativada.</p>
 
-    <h3>3.5 O que não coletamos</h3>
-    <p>Para evitar dúvidas, o Loobby <strong>não coleta</strong>:</p>
+    <h3>3.5 Catálogo de jogos (RAWG)</h3>
+    <p>Para buscar jogos e mostrar nomes, capas e plataformas, o 4Players usa o catálogo da RAWG (rawg.io):</p>
+    <ul>
+        <li><strong>Busca:</strong> o texto que você digita na busca de jogos vai ao nosso servidor, que consulta a RAWG. A RAWG recebe só o texto, sem nada que identifique você, e a busca não fica guardada na sua conta. Guardamos apenas os dados dos jogos encontrados (nome, capa e plataformas), que não são dados pessoais.</li>
+        <li><strong>Capas:</strong> o aparelho carrega as imagens das capas direto dos servidores da RAWG. Como em qualquer imagem da internet, esses servidores recebem o endereço IP e o tipo do aparelho. A RAWG trata esses dados conforme a <a href="https://rawg.io/privacy_policy" target="_blank" rel="noopener">política de privacidade dela</a>.</li>
+    </ul>
+
+    <h3>3.6 O que não coletamos</h3>
+    <p>Para evitar dúvidas, o 4Players <strong>não coleta</strong>:</p>
     <ul>
         <li>Localização do aparelho (GPS ou a localização aproximada do sistema); a única informação de região é a estimativa descrita na seção 3.4</li>
         <li>Lista de contatos</li>
         <li>Calendário</li>
-        <li>Microfone ou câmera (apenas seleção de imagem da galeria, quando você escolhe enviar uma foto de perfil)</li>
+        <li>Microfone ou câmera (apenas seleção de imagem da galeria, quando você escolhe enviar uma foto de perfil ou a capa de um grupo)</li>
         <li>Dados biométricos</li>
         <li>Identificadores de publicidade (GAID/IDFA)</li>
         <li>Dados de cartão de crédito ou bancários</li>
         <li>Histórico de navegação</li>
+        <li>Jogos ou apps instalados no aparelho, e contas de lojas e consoles (Steam, PlayStation, Xbox, Nintendo): a biblioteca é só o que você marca no app</li>
+    </ul>
+
+    <h3>3.7 Quem vê o quê</h3>
+    <p>O 4Players é feito para grupos de amigos, e o que você faz aparece para quem participa com você:</p>
+    <ul>
+        <li><strong>Membros de um grupo</strong> veem o seu nome de exibição, a sua foto e as gameplays do grupo. Veem também a biblioteca do grupo, com quem adicionou cada jogo, e, em cada gameplay, quem respondeu Vou, Não vou ou Pendente, em quais jogos cada pessoa votou e os comentários.</li>
+        <li><strong>Gameplay única:</strong> quem entra pelo código de convite vê o mesmo, só dessa gameplay. Antes de entrar, quem tem o código vê uma prévia: o nome, a data, a plataforma, o jogo ou os mais votados, quem criou e quantos vão.</li>
+        <li><strong>O match:</strong> quando você responde Vou, quem vê a gameplay vê também se você tem cada jogo dela na plataforma da gameplay. Isso vem do "tenho o jogo" da sua biblioteca. A sua biblioteca completa não aparece para ninguém.</li>
+        <li><strong>Denúncias:</strong> nem a pessoa denunciada nem os outros participantes veem quem denunciou. Só o desenvolvedor lê as denúncias, para moderar.</li>
     </ul>
 
     <h2>4. Para que usamos seus dados</h2>
@@ -203,11 +230,14 @@
                 <tr><th>Finalidade</th><th>Dados utilizados</th><th>Base legal (LGPD)</th></tr>
             </thead>
             <tbody>
-                <tr><td>Criar e manter sua conta</td><td>E-mail, senha (hash), username, ID Google</td><td>Execução de contrato (art. 7º, V)</td></tr>
+                <tr><td>Criar e manter sua conta, inclusive a anônima</td><td>E-mail, senha (hash), username, ID Google</td><td>Execução de contrato (art. 7º, V)</td></tr>
                 <tr><td>Verificar seu e-mail e permitir reset de senha</td><td>E-mail, tokens temporários</td><td>Execução de contrato + segurança</td></tr>
-                <tr><td>Permitir que você crie e participe de grupos e eventos</td><td>Nome de exibição, foto, conteúdo de grupos, eventos e RSVPs</td><td>Execução de contrato</td></tr>
-                <tr><td>Enviar notificações sobre seus eventos</td><td>Token de push (FCM)</td><td>Execução de contrato</td></tr>
+                <tr><td>Permitir que você crie e participe de grupos e gameplays</td><td>Nome de exibição, foto, conteúdo de grupos e gameplays, participação, votos e comentários (e, nas versões 1.x, eventos e RSVPs)</td><td>Execução de contrato</td></tr>
+                <tr><td>Montar sua biblioteca e mostrar quem tem o jogo de cada gameplay (o match)</td><td>Biblioteca ("tenho o jogo" e plataformas), participação</td><td>Execução de contrato</td></tr>
+                <tr><td>Buscar jogos e mostrar as capas</td><td>Texto da busca (sem identificação), endereço IP do aparelho ao carregar as capas</td><td>Execução de contrato</td></tr>
+                <tr><td>Enviar notificações sobre as gameplays dos seus grupos</td><td>Token de push (FCM)</td><td>Execução de contrato</td></tr>
                 <tr><td>Personalizar seu perfil (nome de exibição e foto)</td><td>Nome de exibição, foto</td><td>Consentimento (art. 7º, I)</td></tr>
+                <tr><td>Moderar comentários e tratar denúncias</td><td>Comentários, denúncias e o motivo informado</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
                 <tr><td>Prevenir fraude, abuso e proteger contas</td><td>E-mail, hash de senha, dados de autenticação</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
                 <tr><td>Entender como o app é usado e decidir o que melhorar (app Android)</td><td>Estatísticas de uso, identificador de instalação, dados do aparelho, região aproximada</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
                 <tr><td>Detectar e corrigir falhas do app (app Android)</td><td>Relatórios de falhas, identificador de instalação, dados do aparelho</td><td>Legítimo interesse (art. 7º, IX)</td></tr>
@@ -217,7 +247,7 @@
     <p>Você pode revogar o consentimento para os dados opcionais a qualquer momento, removendo-os do seu perfil dentro do app.</p>
 
     <h2>5. Com quem compartilhamos seus dados</h2>
-    <p>Não vendemos seus dados. Compartilhamos apenas com prestadores de serviço estritamente necessários para o funcionamento do app, que atuam como <strong>operadores</strong> dos dados sob contrato:</p>
+    <p>Não vendemos seus dados. Compartilhamos apenas com prestadores de serviço necessários para o funcionamento do app. Google, Resend, Oracle e Supabase atuam como <strong>operadores</strong> dos dados, sob contrato. A RAWG é o catálogo de jogos que o app consulta: recebe só o necessário para buscar jogos e entregar as capas, e trata esses dados conforme a política dela.</p>
     <div class="table-wrapper">
         <table>
             <thead>
@@ -231,6 +261,7 @@
                 <tr><td><strong>Resend</strong></td><td>Envio de e-mails de verificação e recuperação de senha</td><td>Seu e-mail, conteúdo da mensagem</td><td>EUA</td></tr>
                 <tr><td><strong>Oracle Cloud Infrastructure (OCI)</strong></td><td>Hospedagem do servidor backend</td><td>Todos os dados processados pelo app</td><td>Brasil (São Paulo, sa-saopaulo-1)</td></tr>
                 <tr><td><strong>Supabase</strong></td><td>Banco de dados gerenciado</td><td>Todos os dados de conta e conteúdo</td><td>Brasil (São Paulo, sa-east-1)</td></tr>
+                <tr><td><strong>RAWG (Behind the Games, UAB)</strong></td><td>Catálogo de jogos: busca, nomes, capas e plataformas</td><td>O texto da busca de jogos, enviado pelo nosso servidor sem identificar você, e o endereço IP do aparelho ao carregar as capas</td><td>União Europeia / EUA</td></tr>
             </tbody>
         </table>
     </div>
@@ -240,28 +271,33 @@
         <li>Resend: <a href="https://resend.com/legal/privacy-policy" target="_blank" rel="noopener">https://resend.com/legal/privacy-policy</a></li>
         <li>Oracle: <a href="https://www.oracle.com/legal/privacy/services-privacy-policy.html" target="_blank" rel="noopener">https://www.oracle.com/legal/privacy/services-privacy-policy.html</a></li>
         <li>Supabase: <a href="https://supabase.com/privacy" target="_blank" rel="noopener">https://supabase.com/privacy</a></li>
+        <li>RAWG: <a href="https://rawg.io/privacy_policy" target="_blank" rel="noopener">https://rawg.io/privacy_policy</a></li>
     </ul>
 
     <h3>5.1 Transferência internacional</h3>
-    <p>O backend e o banco de dados ficam no Brasil. Porém, <strong>Google e Resend operam globalmente</strong> e podem processar dados em servidores fora do Brasil. Essa transferência ocorre com base nas garantias contratuais oferecidas por esses provedores, conforme art. 33 da LGPD.</p>
+    <p>O backend e o banco de dados ficam no Brasil. Porém, <strong>Google, Resend e RAWG operam fora do Brasil</strong> e podem processar dados em servidores no exterior. Essa transferência ocorre com base nas garantias contratuais desses provedores ou por ser necessária para o funcionamento do app, conforme o art. 33 da LGPD.</p>
 
     <h2>6. Por quanto tempo guardamos seus dados</h2>
     <ul>
-        <li><strong>Conta ativa:</strong> enquanto você mantiver sua conta no Loobby.</li>
-        <li><strong>Após exclusão da conta</strong> (a partir do menu de configurações no app):
+        <li><strong>Conta ativa:</strong> enquanto você mantiver sua conta no 4Players. A conta anônima fica guardada enquanto existir, mesmo que você desinstale o app.</li>
+        <li><strong>Após exclusão da conta</strong> (no app, em Perfil → menu ⋮ → Excluir conta):
             <ul>
-                <li><strong>Removidos imediatamente:</strong> e-mail, senha (hash), tokens de autenticação, identificador Google e tokens de push.</li>
-                <li><strong>Anonimizados:</strong> seu registro de usuário tem o nome de usuário esvaziado, o nome de exibição substituído por "[deleted]" e a foto removida. Isso preserva a integridade dos eventos e grupos dos quais você participou, sem permitir sua identificação.</li>
-                <li><strong>Conteúdo associado:</strong> grupos e eventos dos quais você era proprietário são transferidos para outro participante ou apagados, conforme a regra do app. Observações em RSVPs são apagadas.</li>
+                <li><strong>Removidos imediatamente:</strong> e-mail, senha (hash), identificador Google, foto de perfil e tokens de push. O app também apaga do aparelho os seus dados de login.</li>
+                <li><strong>Apagados:</strong> seus votos, seus comentários (com as denúncias feitas sobre eles), as denúncias que você fez, sua participação nas gameplays e a sua biblioteca.</li>
+                <li><strong>Anonimizados:</strong> seu registro de usuário tem o nome de usuário esvaziado, o nome de exibição substituído por "[deleted]" e a foto removida. Isso preserva a integridade dos grupos e gameplays dos quais você participou, sem permitir sua identificação. Os jogos que você pôs numa votação ou na biblioteca de um grupo continuam lá, sem o seu nome.</li>
+                <li><strong>Conteúdo associado:</strong> os grupos dos quais você era dono passam para outro membro, ou são apagados se não houver outro. As gameplays que você criou passam para o dono do grupo. Uma gameplay única passa para o participante mais antigo com conta, ou é apagada se não houver nenhum.</li>
+                <li><strong>Versões 1.x:</strong> as observações dos seus RSVPs são apagadas. Os eventos que você criou continuam no grupo ou passam para outro participante.</li>
             </ul>
         </li>
+        <li><strong>Gameplays excluídas:</strong> quando o criador ou o dono do grupo exclui uma gameplay, ela é apagada com as respostas, os votos, os comentários e as denúncias.</li>
+        <li><strong>Gameplays encerradas</strong> ficam como histórico do grupo e de quem participou, até serem excluídas ou até o grupo ser apagado.</li>
         <li><strong>Estatísticas de uso e relatórios de falhas</strong> (app Android): não ficam ligados à sua conta, por isso a exclusão da conta não os alcança. Eles expiram sozinhos:
             <ul>
                 <li><strong>Relatórios de falhas (Crashlytics):</strong> mantidos pelo Google por 90 dias.</li>
                 <li><strong>Estatísticas de uso (Google Analytics):</strong> os registros por instalação são mantidos pelo Google por até 14 meses. Depois disso restam apenas números agregados, que não identificam ninguém.</li>
             </ul>
         </li>
-        <li><strong>Logs do servidor:</strong> não armazenam dados pessoais identificáveis.</li>
+        <li><strong>Registros de acesso do servidor:</strong> para segurança e para corrigir falhas, o servidor registra os acessos com o endereço IP, a data e hora, o endereço acessado e o tipo de aparelho. Esses registros são apagados automaticamente com o tempo e não são usados para nenhuma outra finalidade.</li>
         <li><strong>Backups:</strong> o aplicativo atualmente não realiza backups automatizados separados; os dados existem apenas no banco de produção.</li>
     </ul>
 
@@ -289,15 +325,15 @@
         <li><strong>Revogação do consentimento</strong>.</li>
     </ul>
     <p><strong>Como exercer:</strong> envie um e-mail para <a href="mailto:jammeswm@gmail.com">jammeswm@gmail.com</a> com o assunto "LGPD — [direito desejado]". Responderemos em até <strong>15 dias</strong>, conforme prazo da LGPD.</p>
-    <p>A exclusão da conta também pode ser feita diretamente no app, em <strong>Configurações → Excluir conta</strong>, ou pelas instruções na página <a href="/legal/account-deletion">Excluir minha conta</a>.</p>
+    <p>A exclusão da conta também pode ser feita diretamente no app, em <strong>Perfil → menu ⋮ → Excluir conta</strong> (nas versões 1.x, Perfil → Configurações → Excluir conta), ou pelas instruções na página <a href="/legal/account-deletion">Excluir minha conta</a>. A conta anônima não tem o Excluir conta: para apagá-la, transforme-a em conta com e-mail ou Google e exclua pelo app, ou escreva para o e-mail da seção 12.</p>
     <p><strong>Sobre as estatísticas de uso e os relatórios de falhas:</strong> como eles não ficam ligados à sua conta nem ao seu e-mail, não temos como localizar os registros de uma pessoa específica. Eles expiram nos prazos da seção 6. Reinstalar o app, ou limpar os dados dele nas configurações do Android, gera um novo identificador de instalação.</p>
 
     <h2>9. Menores de idade</h2>
-    <p>O Loobby é destinado a usuários com <strong>13 anos ou mais</strong>. Ao criar uma conta, o usuário declara possuir pelo menos essa idade. Não realizamos verificação ativa de idade.</p>
-    <p>Caso identifiquemos uma conta pertencente a uma criança menor de 13 anos, ela será removida. Se você é responsável por uma criança e acredita que ela criou uma conta no Loobby, entre em contato pelo e-mail acima e providenciaremos a remoção.</p>
+    <p>O 4Players é destinado a usuários com <strong>13 anos ou mais</strong>. Ao criar uma conta, o usuário declara possuir pelo menos essa idade. Não realizamos verificação ativa de idade.</p>
+    <p>Caso identifiquemos uma conta pertencente a uma criança menor de 13 anos, ela será removida. Se você é responsável por uma criança e acredita que ela criou uma conta no 4Players, entre em contato pelo e-mail acima e providenciaremos a remoção.</p>
 
     <h2>10. Cookies, rastreadores e publicidade</h2>
-    <p>O aplicativo Loobby <strong>não exibe anúncios, não utiliza cookies nem identificadores de publicidade</strong>, e não recebe remuneração de anunciantes. Seus dados não são usados nem compartilhados para publicidade ou para acompanhar você em outros apps e sites.</p>
+    <p>O aplicativo 4Players <strong>não exibe anúncios, não utiliza cookies nem identificadores de publicidade</strong>, e não recebe remuneração de anunciantes. Seus dados não são usados nem compartilhados para publicidade ou para acompanhar você em outros apps e sites.</p>
     <p>No app Android, as estatísticas de uso descritas na seção 3.4 são coletadas pelo Google Analytics para Firebase apenas para entendermos como o app é usado, com a personalização de anúncios desativada.</p>
 
     <h2>11. Alterações nesta política</h2>
