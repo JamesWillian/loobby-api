@@ -193,7 +193,7 @@ crossplay: `PC`, `PLAYSTATION`, `XBOX`, `SWITCH`, `MOBILE`.
 | `PATCH /v2/gameplays/{id}` | criador ou dono do grupo (única: criador) | nome, descrição, horário, plataforma, jogo do FIXED; `voting.finalists` e `voting.multiVote` só o criador, antes do 1º voto |
 | `POST /v2/gameplays/{id}/end` | criador ou dono do grupo (única: criador) | Encerrar |
 | `DELETE /v2/gameplays/{id}` | criador ou dono do grupo (única: criador) | exclui, ativa ou encerrada (204) |
-| `GET /v2/invites/{code}` | qualquer | prévia da única |
+| `GET /v2/invites/{code}` | qualquer | prévia da única, com o jogo como nas listas |
 | `POST /v2/invites/{code}` | qualquer, até anônimo | entra na única como Pendente |
 | `PUT /v2/gameplays/{id}/participants/me` | não anônimo | `{"status": "GOING" \| "NOT_GOING" \| "PENDING"}` |
 | `DELETE /v2/gameplays/{id}/participants/me` | participante da única, menos o criador | sai da única (204) |
@@ -246,6 +246,8 @@ Toda ação sobre a gameplay responde com o detalhe inteiro, já atualizado.
   finalistas da rodada aberta, e `tie` diz se é empate no 1º lugar (com 1
   finalista). Enquanto o desempate não tem voto, valem os da rodada anterior: o
   desempate só abre porque houve empate.
+- **Prévia do convite:** `game`, `leading` e `tie` saem iguais aos dos itens das
+  listas, para a pessoa saber o jogo antes de entrar.
 - **Histórico:** só Vou, porque o status congela no encerramento. A gameplay do
   grupo só aparece enquanto a pessoa é membro, já que o detalhe dá 404 a quem
   saiu; se ela voltar, a gameplay volta, porque a saída só apaga a participação
