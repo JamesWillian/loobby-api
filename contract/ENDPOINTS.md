@@ -26,7 +26,7 @@ token do Google, ou destrói a conta de teste. Ver "Cobertura" no `ACHADOS.md`.
 | ☑ | POST | `/auth/anonymous` | pub | ponto de entrada: gera o JWT usado no resto da suíte |
 | ▣ | POST | `/auth/register` | jwt | exige o token do anônimo · e-mail já usado dá 500 (ACHADOS §26) |
 | ☑ | POST | `/auth/login` | pub | gravar também 401 (senha errada) |
-| ▣ | POST | `/auth/google` | pub | 3 client ids · tolera 5 min de relógio |
+| ▣ | POST | `/auth/google` | pub | 3 client ids · tolera 5 min de relógio · **token do anônimo opcional: converte o mesmo usuário (ACHADOS §33)** |
 | ☑ | POST | `/auth/refresh` | pub | vencido de anônimo é renovado · **Go recusa token forjado (ACHADOS §22)** |
 | ▣ | GET | `/auth/verify-email` | pub | resposta HTML, não JSON |
 | ▣ | POST | `/auth/resend-verification` | jwt | espera de 3 min → 429 |

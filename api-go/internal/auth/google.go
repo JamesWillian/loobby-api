@@ -299,9 +299,15 @@ func (g *GoogleVerifier) publicKeys(ctx context.Context) (map[string]*rsa.Public
 }
 
 // LoginWithGoogle: GoogleAuthService.loginOrRegister. Conta Google ja
-// conhecida entra; desconhecida e criada (auth_provider 2) com nome e foto do
-// Google.
-func (s *Service) LoginWithGoogle(ctx context.Context, idToken string) (authResponse, error) {
+// conhecida entra (e quem estava anonimo troca de usuario, como no login por
+// email); desconhecida e criada (auth_provider 2) com nome e foto do Google.
+//
+// Onde o Go difere do Kotlin, de proposito: anonID e o usuario anonimo que fez
+// a chamada (o token do cabecalho, se veio). Conta Google desconhecida, vinda
+// de um anonimo, converte ESSE usuario -- o mesmo id, como o cadastro por email
+// -- em vez de criar outro e deixar grupos e gameplays dele para tras
+// (contract/ACHADOS.md §33). Vazio = chamada sem token.
+func (s *Service) LoginWithGoogle(ctx context.Context, idToken, anonID string) (authResponse, error) {
 	identity, err := s.google.Verify(ctx, idToken)
 	if err != nil {
 		return authResponse{}, err
@@ -322,7 +328,7 @@ func (s *Service) LoginWithGoogle(ctx context.Context, idToken string) (authResp
 				return err
 			}
 			// aproveita a foto do Google so se o usuario ainda nao tem avatar
-			if identity.Picture != nil && (user.AvatarUrl == nil || strings.TrimSpace(*user.AvatarUrl) == "") {
+			if identity.Picture != nil && noAvatar(user) {
 				user.AvatarUrl = identity.Picture
 				return q.UpdateUserAvatar(ctx, sqlc.UpdateUserAvatarParams{ID: user.ID, AvatarUrl: identity.Picture})
 			}
@@ -330,6 +336,17 @@ func (s *Service) LoginWithGoogle(ctx context.Context, idToken string) (authResp
 		}
 		if !db.NotFound(err) {
 			return err
+		}
+
+		if anonID != "" {
+			converted, ok, err := convertAnonymous(ctx, q, anonID, identity)
+			if err != nil {
+				return err
+			}
+			if ok {
+				user = converted
+				return nil
+			}
 		}
 
 		displayname := *identity.Email
@@ -358,6 +375,52 @@ func (s *Service) LoginWithGoogle(ctx context.Context, idToken string) (authResp
 		return authResponse{}, err
 	}
 	return s.issue(user), nil
+}
+
+func noAvatar(u sqlc.User) bool {
+	return u.AvatarUrl == nil || strings.TrimSpace(*u.AvatarUrl) == ""
+}
+
+// convertAnonymous liga a conta Google ao proprio usuario anonimo: o id, o
+// username e o displayname ficam como estao (igual ao cadastro por email) e so
+// mudam o auth_provider (0 -> 2) e, se ele ainda nao tem avatar, a foto.
+//
+// Devolve false, sem tocar em nada, quando nao ha o que converter: o usuario
+// nao existe mais, ja nao e anonimo ou ja tem credenciais de senha (dado antigo,
+// de quando o cadastro nao gravava auth_provider). Ai quem chama cria a conta
+// nova de sempre.
+func convertAnonymous(ctx context.Context, q *sqlc.Queries, anonID string, identity *googleIdentity) (sqlc.User, bool, error) {
+	u, err := q.FindUser(ctx, anonID)
+	if db.NotFound(err) {
+		return sqlc.User{}, false, nil
+	}
+	if err != nil {
+		return sqlc.User{}, false, err
+	}
+	if u.AuthProvider != 0 {
+		return sqlc.User{}, false, nil
+	}
+	hasPassword, err := q.CredentialsExist(ctx, anonID)
+	if err != nil || hasPassword {
+		return sqlc.User{}, false, err
+	}
+	if err := q.SetUserAuthProvider(ctx, sqlc.SetUserAuthProviderParams{ID: anonID, AuthProvider: 2}); err != nil {
+		return sqlc.User{}, false, err
+	}
+	err = q.InsertGoogleCredentials(ctx, sqlc.InsertGoogleCredentialsParams{
+		UserID: anonID, GoogleID: identity.Subject, Email: *identity.Email,
+	})
+	if err != nil {
+		return sqlc.User{}, false, err
+	}
+	u.AuthProvider = 2
+	if identity.Picture != nil && noAvatar(u) {
+		u.AvatarUrl = identity.Picture
+		if err := q.UpdateUserAvatar(ctx, sqlc.UpdateUserAvatarParams{ID: anonID, AvatarUrl: identity.Picture}); err != nil {
+			return sqlc.User{}, false, err
+		}
+	}
+	return u, true, nil
 }
 
 // googleUsername: GoogleAuthService.generateUsername -- o nome em minusculas,

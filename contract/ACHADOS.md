@@ -459,7 +459,8 @@ Basta saber o id de um usuário anônimo — e o id aparece para qualquer membro
 mesmo grupo, em `/groups/{id}/members` — para fabricar um "refresh token"
 assinado com qualquer segredo e **entrar na conta dele**.
 
-**No Go está corrigido, e é a única diferença deliberada de comportamento:** a
+**No Go está corrigido, e é uma das diferenças deliberadas de comportamento
+(ver também §23, §24 e §33):** a
 renovação de anônimo só vale para token assinado por este servidor; só a validade
 é relevada (`TestRefreshForjadoDeAnonimoERecusado`). O caso legítimo — anônimo há
 mais de 15 dias sem abrir o app — continua funcionando, e é idêntico nos dois
@@ -548,7 +549,8 @@ diferenças: o e-mail some do `/users/me`, e o mesmo Google pode criar outra con
   `Fulano@Gmail.com` loga só com essa grafia e **nunca recebe o link de reset**
   (`fluxo-reset-maiuscula-nao-recebe`).
 - Entrar com Google usando o e-mail de uma conta com senha cria **outra conta**,
-  sem ligação com a primeira.
+  sem ligação com a primeira. (Isso continua assim no Go. O que mudou é o
+  anônimo que entra com Google: §33.)
 
 ## 27. Cada login de conta não verificada manda um e-mail — e depende do Resend
 
@@ -621,6 +623,44 @@ e registram como enviado o que não enviaram. Com dois processos no mesmo banco,
 um lado desligado engoliria os avisos do outro. No Go os jobs só rodam com o
 envio ligado, e `NOTIFICATIONS_SCHEDULER_ENABLED=false` os desliga à parte — é o
 recomendado enquanto o Kotlin estiver no ar.
+
+## 33. Anônimo que entra com Google ganhava um usuário novo
+
+*Lido no código Kotlin (tag `arquivo/v1`, `GoogleAuthService.kt`) e no Go; a
+correção é do Go.*
+
+O que o app espera de anônimo → conta: **cadastrar** (e-mail ou Google) mantém o
+**mesmo usuário**, com grupos, gameplays e RSVPs; **entrar** numa conta que já
+existe **troca** de usuário. O cadastro por e-mail (`POST /auth/register`) sempre
+fez isso: usa o `sub` do token do anônimo, grava `auth_provider = 1` e as
+credenciais nele.
+
+`POST /auth/google` não: é pública, recebe só o `idToken`, e para um `google_id`
+desconhecido **criava um usuário novo** (`auth_provider = 2`). O anônimo ficava
+para trás, com tudo que tinha feito, sem ligação com a conta Google. O Kotlin
+(`GoogleAuthService.loginOrRegister`) se comporta igual.
+
+**No Go está corrigido, e é uma diferença deliberada** (junto com o §22, o §23 e o §24).
+O app pode mandar o token do anônimo no `Authorization` — a rota continua pública,
+o cabeçalho é opcional. Com ele, e para um `google_id` desconhecido:
+
+- o usuário anônimo é **convertido**: mesmo `id`, `username` e `displayname` como
+  estavam, `auth_provider` 0 → 2 e as credenciais Google gravadas nele; a foto do
+  Google só entra se ele ainda não tem avatar. Os tokens novos saem com o mesmo
+  `userId`, papel `USER`;
+- `google_id` que **já existe** continua sendo login: troca para a conta Google, e
+  o anônimo fica como estava;
+- só converte anônimo "puro": quem tem `auth_provider` ≠ 0, quem tem credenciais
+  de senha (dado antigo, de antes de o cadastro gravar o provider) e id que não
+  existe mais caem no caminho de sempre, a conta nova. Sem token, nada muda.
+
+Os cenários gravados do Kotlin não mandam token em `/auth/google`, por isso o
+`golden-local/` segue valendo; a conversão é coberta só do lado Go
+(`TestGoogleConverteOAnonimoNoMesmoUsuario` e vizinhos).
+
+**O anônimo que troca de usuário no login (e-mail ou Google) fica órfão**, com a
+conta e os dados dele. Nada o limpa nem o junta à conta de destino: é decisão de
+produto, não de contrato.
 
 ---
 

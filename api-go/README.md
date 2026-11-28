@@ -20,7 +20,9 @@ Onde o Go difere do Kotlin **de propósito**:
   senha. São os únicos consertos que mudam respostas: seis cenários do golden
   foram regravados do Go;
 - grava evento e detalhes numa transação só;
-- sorteia outro username quando o do anônimo colide (§28).
+- sorteia outro username quando o do anônimo colide (§28);
+- converte o anônimo que entra com uma conta Google nova no mesmo usuário, em vez
+  de criar outro (§33).
 
 O resto, inclusive os defeitos, é reproduzido.
 
@@ -350,6 +352,7 @@ introduzido e pego.
   - a senha sem conferir, ou passada para trás pelo Google;
   - anônimo conseguindo se excluir;
   - o 404 de volta na troca de senha de conta Google
+- conversão de anônimo em conta Google desligada (o login criava outro usuário)
 
 ## Armadilhas do lado Go — todas travadas em teste
 

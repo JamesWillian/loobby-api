@@ -137,7 +137,15 @@ func (h *Handler) google(w http.ResponseWriter, r *http.Request) {
 		httpx.Fail(w, r, err)
 		return
 	}
-	resp, err := h.svc.LoginWithGoogle(r.Context(), idToken)
+	// A rota e publica, mas o app pode mandar o token do anonimo: e a conta dele
+	// que o Google passa a ser. O Filter ja validou o token, se veio um.
+	anonID := ""
+	if p, ok := FromContext(r.Context()); ok {
+		if id, ok := httpx.ParseJavaUUID(p.UserID); ok {
+			anonID = id
+		}
+	}
+	resp, err := h.svc.LoginWithGoogle(r.Context(), idToken, anonID)
 	if err != nil {
 		httpx.Fail(w, r, err)
 		return
