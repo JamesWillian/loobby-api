@@ -189,7 +189,8 @@ type gameplaySummary struct {
 	Tie          bool           `json:"tie"`          // VOTING: com 1 finalista, empate no 1o lugar
 }
 
-// invitePreview: o que o convite mostra antes de a pessoa entrar.
+// invitePreview: o que o convite mostra antes de a pessoa entrar. O jogo vem
+// como nos itens das listas.
 type invitePreview struct {
 	ID          string         `json:"id"`
 	Name        string         `json:"name"`
@@ -202,6 +203,9 @@ type invitePreview struct {
 	Creator     userRef        `json:"creator"`
 	GoingCount  int            `json:"goingCount"`
 	Joined      bool           `json:"joined"`
+	Game        *gameRef       `json:"game"`    // FIXED
+	Leading     []gameRef      `json:"leading"` // VOTING: os finalistas (ver summaries)
+	Tie         bool           `json:"tie"`     // VOTING: com 1 finalista, empate no 1o lugar
 }
 
 type commentResponse struct {
