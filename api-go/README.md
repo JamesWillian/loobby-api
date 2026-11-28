@@ -7,8 +7,7 @@ Roda na máquina da Oracle Cloud, atrás de um nginx na mesma máquina
 ## Estado
 
 **Os 53 endpoints da v1** respondem igual ao Kotlin nos 168 cenários de
-`../contract/golden-local/`, menos nos seis da exclusão de conta que o Go corrigiu
-(abaixo). Desde 16/11/2026 o Go é o único backend em produção. As rotas novas não
+`../contract/golden-local/`, menos nos que o Go mudou de propósito (abaixo). Desde 16/11/2026 o Go é o único backend em produção. As rotas novas não
 têm referência no Kotlin e são testadas só do lado Go: `/app/config` e as 21 rotas
 `/v2` das gameplays, a API da 2.0 (ver "Rotas da 2.0: gameplays").
 
@@ -19,6 +18,8 @@ Onde o Go difere do Kotlin **de propósito**:
   conta Google funcionam, e a troca de senha de conta Google diz que ela não tem
   senha. São os únicos consertos que mudam respostas: seis cenários do golden
   foram regravados do Go;
+- as páginas legais (`/legal/*`) descrevem o 4Players da 2.0: os três cenários
+  `legal-*` do golden foram regravados do Go;
 - grava evento e detalhes numa transação só;
 - sorteia outro username quando o do anônimo colide (§28);
 - converte o anônimo que entra com uma conta Google nova no mesmo usuário, em vez
