@@ -137,6 +137,73 @@ func TestChaveDoRawgNaoVazaNoErro(t *testing.T) {
 	}
 }
 
+// O app cancela a busca anterior a cada letra. Em producao, cinco desses
+// cancelamentos seguidos abriam o circuito para todo mundo por 2 minutos.
+func TestCancelamentoDeQuemChamaNaoContaFalha(t *testing.T) {
+	t.Run("cancelado antes de sair", func(t *testing.T) {
+		f := newFakeServer(t)
+		c := newClient(f.URL, nil)
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		for i := 0; i < 6; i++ {
+			if _, err := c.Search(ctx, "x", 1); !errors.Is(err, context.Canceled) {
+				t.Fatalf("busca %d: esperava context.Canceled, veio %v", i+1, err)
+			}
+			if _, err := c.Game(ctx, "1"); !errors.Is(err, context.Canceled) {
+				t.Fatalf("detalhe %d: esperava context.Canceled, veio %v", i+1, err)
+			}
+		}
+		if c.failures.Load() != 0 || c.openUntil.Load() != 0 {
+			t.Fatalf("cancelamento contou falha: falhas=%d", c.failures.Load())
+		}
+		if _, err := c.Search(context.Background(), "x", 1); err != nil {
+			t.Fatalf("o circuito deveria continuar fechado: %v", err)
+		}
+	})
+
+	t.Run("cancelado com o RAWG ja respondendo", func(t *testing.T) {
+		chegou := make(chan struct{}, 1)
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			chegou <- struct{}{}
+			<-r.Context().Done() // segura a resposta ate o cliente desistir
+		}))
+		t.Cleanup(srv.Close)
+		c := newClient(srv.URL, nil)
+		for i := 0; i < 6; i++ {
+			ctx, cancel := context.WithCancel(context.Background())
+			go func() { <-chegou; cancel() }()
+			if _, err := c.Search(ctx, "x", 1); !errors.Is(err, context.Canceled) {
+				t.Fatalf("busca %d: esperava context.Canceled, veio %v", i+1, err)
+			}
+		}
+		if c.failures.Load() != 0 || c.openUntil.Load() != 0 {
+			t.Errorf("cancelamento no meio contou falha: falhas=%d", c.failures.Load())
+		}
+	})
+}
+
+// O timeout e do proprio cliente HTTP, nao de quem chamou: o RAWG demorou, e
+// isso continua sendo falha do RAWG.
+func TestTimeoutDoRawgContinuaContando(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		select {
+		case <-r.Context().Done():
+		case <-time.After(2 * time.Second):
+		}
+	}))
+	t.Cleanup(srv.Close)
+	c := NewRawgClient(RawgConfig{
+		APIKey: "k", BaseURL: srv.URL, ConnectTimeout: time.Second, ReadTimeout: 50 * time.Millisecond,
+		SearchPageSize: 20, FailureThreshold: 5, OpenFor: 2 * time.Minute,
+	})
+	if _, err := c.Search(context.Background(), "x", 1); !errors.Is(err, ErrUnavailable) {
+		t.Fatalf("esperava ErrUnavailable, veio %v", err)
+	}
+	if c.failures.Load() != 1 {
+		t.Errorf("timeout do RAWG deveria contar falha: %d", c.failures.Load())
+	}
+}
+
 func TestIdVaiEscapadoNoCaminho(t *testing.T) {
 	f := newFakeServer(t)
 	f.body.Store(`{"id":1}`)

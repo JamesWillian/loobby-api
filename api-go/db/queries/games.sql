@@ -67,3 +67,24 @@ ON CONFLICT (id) DO UPDATE SET
     raw_payload      = EXCLUDED.raw_payload,
     refreshed_at     = EXCLUDED.refreshed_at
 RETURNING name;
+
+-- name: SearchCachedGames :many
+-- Reserva da busca quando o RAWG esta fora: so os jogos que ja estao aqui.
+-- Cada padrao ('%palavra%', sem espacos nem curingas) tem de aparecer no nome em
+-- minusculas ou no slug sem hifens -- "dragonball" acha "dragon-ball-xenoverse".
+-- Primeiro quem comeca pela primeira palavra, depois os nomes mais curtos (o jogo
+-- base antes das expansoes). total e quantos casaram, para o count da resposta.
+SELECT id,
+       slug,
+       name,
+       background_image,
+       released,
+       rating,
+       metacritic,
+       count(*) OVER () AS total
+FROM games
+WHERE name <> ''
+  AND (lower(name) || ' ' || replace(coalesce(slug, ''), '-', ''))
+      LIKE ALL (string_to_array(sqlc.arg(patterns)::text, ' '))
+ORDER BY lower(name) LIKE sqlc.arg(prefix)::text DESC, length(name), name, id
+LIMIT sqlc.arg(max_results)::int OFFSET sqlc.arg(skip)::int;

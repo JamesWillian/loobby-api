@@ -39,6 +39,9 @@ type RawgConfig struct {
 // 404 que o RAWG devolve para uma pagina alem do fim. Cinco clientes paginando
 // alem do fim abrem o circuito para todo mundo. No DETALHE, 404 e "jogo nao
 // existe" e conta como sucesso.
+//
+// A excecao e de proposito: quando quem chamou desiste (ver recordCallFailure),
+// a chamada nao conta nem como falha nem como sucesso.
 type RawgClient struct {
 	cfg  RawgConfig
 	http *http.Client
@@ -85,6 +88,20 @@ func (c *RawgClient) recordFailure() {
 	}
 }
 
+// recordCallFailure: a chamada nao chegou ao fim (rede, timeout, corpo cortado).
+// Se foi quem chamou que desistiu, o RAWG nao tem culpa e o circuito nao conta.
+// E o caso comum: o app cancela a busca anterior a cada letra digitada, e o
+// net/http cancela o contexto da requisicao quando a conexao fecha. Contados
+// como falha, esses cancelamentos abriram o circuito para todo mundo em
+// producao (25/11 e 29/11/2026): 155 das 156 "falhas" da busca eram isso.
+// O timeout do proprio cliente HTTP nao passa por ctx, entao continua contando.
+func (c *RawgClient) recordCallFailure(ctx context.Context) {
+	if ctx.Err() != nil {
+		return
+	}
+	c.recordFailure()
+}
+
 // Search: GET /games?search=&page=&page_size=. Devolve o JSON cru da resposta.
 func (c *RawgClient) Search(ctx context.Context, query string, page int) ([]byte, error) {
 	if err := c.ensureClosed(); err != nil {
@@ -97,9 +114,13 @@ func (c *RawgClient) Search(ctx context.Context, query string, page int) ([]byte
 		"page_size": {strconv.Itoa(c.cfg.SearchPageSize)},
 	}
 	status, body, err := c.get(ctx, c.cfg.BaseURL+"/games?"+q.Encode())
-	if err != nil || status/100 != 2 {
+	if err != nil {
+		c.recordCallFailure(ctx)
+		return nil, fmt.Errorf("%w: busca (status %d): %w", ErrUnavailable, status, err)
+	}
+	if status/100 != 2 {
 		c.recordFailure()
-		return nil, fmt.Errorf("%w: busca (status %d): %v", ErrUnavailable, status, err)
+		return nil, fmt.Errorf("%w: busca (status %d)", ErrUnavailable, status)
 	}
 	if len(bytes.TrimSpace(body)) == 0 {
 		// O Kotlin lanca sem contar como falha do circuito; mantido igual.
@@ -122,8 +143,8 @@ func (c *RawgClient) Game(ctx context.Context, id string) ([]byte, error) {
 	status, body, err := c.get(ctx, u)
 	switch {
 	case err != nil:
-		c.recordFailure()
-		return nil, fmt.Errorf("%w: jogo %s: %v", ErrUnavailable, id, err)
+		c.recordCallFailure(ctx)
+		return nil, fmt.Errorf("%w: jogo %s: %w", ErrUnavailable, id, err)
 	case status == http.StatusNotFound:
 		c.recordSuccess() // 404 e resposta valida do RAWG, nao falha de infra
 		return nil, nil

@@ -65,6 +65,80 @@ func (q *Queries) FindGame(ctx context.Context, id string) (FindGameRow, error) 
 	return i, err
 }
 
+const searchCachedGames = `-- name: SearchCachedGames :many
+SELECT id,
+       slug,
+       name,
+       background_image,
+       released,
+       rating,
+       metacritic,
+       count(*) OVER () AS total
+FROM games
+WHERE name <> ''
+  AND (lower(name) || ' ' || replace(coalesce(slug, ''), '-', ''))
+      LIKE ALL (string_to_array($1::text, ' '))
+ORDER BY lower(name) LIKE $2::text DESC, length(name), name, id
+LIMIT $4::int OFFSET $3::int
+`
+
+type SearchCachedGamesParams struct {
+	Patterns   string
+	Prefix     string
+	Skip       int32
+	MaxResults int32
+}
+
+type SearchCachedGamesRow struct {
+	ID              string
+	Slug            *string
+	Name            string
+	BackgroundImage *string
+	Released        *time.Time
+	Rating          *string
+	Metacritic      *int32
+	Total           int64
+}
+
+// Reserva da busca quando o RAWG esta fora: so os jogos que ja estao aqui.
+// Cada padrao ('%palavra%', sem espacos nem curingas) tem de aparecer no nome em
+// minusculas ou no slug sem hifens -- "dragonball" acha "dragon-ball-xenoverse".
+// Primeiro quem comeca pela primeira palavra, depois os nomes mais curtos (o jogo
+// base antes das expansoes). total e quantos casaram, para o count da resposta.
+func (q *Queries) SearchCachedGames(ctx context.Context, arg SearchCachedGamesParams) ([]SearchCachedGamesRow, error) {
+	rows, err := q.db.Query(ctx, searchCachedGames,
+		arg.Patterns,
+		arg.Prefix,
+		arg.Skip,
+		arg.MaxResults,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchCachedGamesRow
+	for rows.Next() {
+		var i SearchCachedGamesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.BackgroundImage,
+			&i.Released,
+			&i.Rating,
+			&i.Metacritic,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const upsertGameFromDetail = `-- name: UpsertGameFromDetail :one
 INSERT INTO games (id, slug, name, background_image, released, rating, metacritic,
                    description_raw, genres, platforms, raw_payload, cached_at, refreshed_at)

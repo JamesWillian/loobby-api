@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -39,22 +41,36 @@ type fakeRawg struct {
 	down        bool
 	gameCalls   int
 	searchCalls int
+	// afterSearch roda depois que o RAWG "respondeu" -- para o cliente desistir
+	// no meio das gravacoes.
+	afterSearch func()
 }
 
-func (f *fakeRawg) Search(_ context.Context, q string, page int) ([]byte, error) {
+// Como o RawgClient: contexto encerrado vira ErrUnavailable embrulhando o erro
+// do contexto.
+func (f *fakeRawg) Search(ctx context.Context, q string, page int) ([]byte, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.searchCalls++
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
 	if f.down {
 		return nil, ErrUnavailable
+	}
+	if f.afterSearch != nil {
+		f.afterSearch()
 	}
 	return []byte(f.search), nil
 }
 
-func (f *fakeRawg) Game(_ context.Context, id string) ([]byte, error) {
+func (f *fakeRawg) Game(ctx context.Context, id string) ([]byte, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.gameCalls++
+	if err := ctx.Err(); err != nil {
+		return nil, fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
 	if f.down {
 		return nil, ErrUnavailable
 	}
@@ -222,7 +238,8 @@ func TestBuscaPreservaNomeQuandoORawgNaoManda(t *testing.T) {
 }
 
 // Chave do cache: trim + minusculas. "Zelda" e " zelda " dividem a entrada.
-func TestBuscaUsaOCacheDeDezMinutos(t *testing.T) {
+// O prazo e de um dia (o Kotlin usava 10 minutos).
+func TestBuscaUsaOCacheDeUmDia(t *testing.T) {
 	ctx := context.Background()
 	rawg := &fakeRawg{search: `{"count":0,"results":[]}`}
 	s := NewService(rawg, NewStore(testPool(t)))
@@ -234,16 +251,179 @@ func TestBuscaUsaOCacheDeDezMinutos(t *testing.T) {
 	if got := marshal(t, a); got != marshal(t, b) || !strings.Contains(got, `"results":[]`) {
 		t.Errorf("busca vazia deveria sair com results:[] -> %s", got)
 	}
-	s.now = func() time.Time { return time.Now().Add(11 * time.Minute) }
+	s.now = func() time.Time { return time.Now().Add(23 * time.Hour) }
+	_, _ = s.Search(ctx, "zelda", 1)
+	if _, n := rawg.calls(); n != 1 {
+		t.Errorf("com 23 h ainda deveria vir do cache: %d chamadas", n)
+	}
+	s.now = func() time.Time { return time.Now().Add(25 * time.Hour) }
 	_, _ = s.Search(ctx, "zelda", 1)
 	if _, n := rawg.calls(); n != 2 {
-		t.Errorf("depois de 10 min deveria ir ao RAWG de novo: %d chamadas", n)
+		t.Errorf("depois de um dia deveria ir ao RAWG de novo: %d chamadas", n)
 	}
 }
 
-func TestBuscaComRawgForaDaErroDeIndisponivel(t *testing.T) {
+// Nenhum jogo gravado casa com a busca: continua o 503 de antes.
+func TestBuscaComRawgForaESemNadaNaTabelaDa503(t *testing.T) {
 	s := NewService(&fakeRawg{down: true}, NewStore(testPool(t)))
-	if _, err := s.Search(context.Background(), "x", 1); !errors.Is(err, ErrSearchUnavailable) {
+	if _, err := s.Search(context.Background(), "zzqx9 nada casa", 1); !errors.Is(err, ErrSearchUnavailable) {
 		t.Errorf("esperava ErrSearchUnavailable, veio %v", err)
+	}
+}
+
+// Jogos com uma palavra inventada ("quazrix"), para o resto da tabela de
+// teste nao entrar no resultado.
+func gravaQuazrix(t *testing.T, ctx context.Context, pool *pgxpool.Pool) {
+	t.Helper()
+	_, err := pool.Exec(ctx, `INSERT INTO games (id, slug, name, rating) VALUES
+		('t-20', 'quazrix-ball-xenoverse', 'Quazrix Ball Xenoverse', 4.5),
+		('t-21', 'quazrix-saga', 'Quazrix Saga', NULL),
+		('t-22', 'quazrix-saga-ii-expansao', 'Quazrix Saga II: Expansao', NULL),
+		('t-23', 'quazrix-sem-nome', '', NULL)`)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func ids(r SearchResponse) []string {
+	out := []string{}
+	for _, g := range r.Results {
+		out = append(out, g.ID)
+	}
+	return out
+}
+
+func TestBuscaComRawgForaUsaATabela(t *testing.T) {
+	ctx := context.Background()
+	pool := testPool(t)
+	gravaQuazrix(t, ctx, pool)
+	rawg := &fakeRawg{down: true}
+	s := NewService(rawg, NewStore(pool))
+
+	cases := []struct {
+		q    string
+		want []string
+	}{
+		// o slug sem hifens acha o nome escrito junto
+		{"Quazrixball", []string{"t-20"}},
+		// todas as palavras, em qualquer ordem e caixa; o mais curto primeiro
+		{"SAGA quazrix", []string{"t-21", "t-22"}},
+		// nome vazio fica de fora
+		{"quazrix", []string{"t-21", "t-20", "t-22"}},
+		// pontuacao nao conta
+		{"quazrix: saga!", []string{"t-21", "t-22"}},
+	}
+	for _, c := range cases {
+		resp, err := s.Search(ctx, c.q, 1)
+		if err != nil {
+			t.Fatalf("%q: %v", c.q, err)
+		}
+		if got := ids(resp); !reflect.DeepEqual(got, c.want) || resp.Count != len(c.want) || resp.Page != 1 {
+			t.Errorf("%q: ids=%v count=%d page=%d, esperava %v", c.q, got, resp.Count, resp.Page, c.want)
+		}
+	}
+
+	resp, _ := s.Search(ctx, "quazrixball", 1)
+	if r := resp.Results[0]; r.Name != "Quazrix Ball Xenoverse" || r.Rating != "4.50" {
+		t.Errorf("item da tabela: %s", marshal(t, r))
+	}
+	if _, err := s.Search(ctx, "quazrix", 2); !errors.Is(err, ErrSearchUnavailable) {
+		t.Errorf("pagina sem nada da tabela deveria ser 503: %v", err)
+	}
+
+	// A resposta da tabela e parcial: nao fica guardada.
+	rawg.mu.Lock()
+	rawg.down, rawg.search = false, `{"count":0,"results":[]}`
+	rawg.mu.Unlock()
+	_, before := rawg.calls()
+	_, _ = s.Search(ctx, "quazrix", 1)
+	if _, after := rawg.calls(); after != before+1 {
+		t.Errorf("com o RAWG de volta, a busca deveria ir a ele: %d chamadas", after-before)
+	}
+}
+
+// O app desistiu antes do RAWG responder: erro do contexto, sem cair na
+// tabela e sem guardar nada.
+func TestBuscaCanceladaNaoCaiNaTabela(t *testing.T) {
+	pool := testPool(t)
+	gravaQuazrix(t, context.Background(), pool)
+	s := NewService(&fakeRawg{}, NewStore(pool))
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := s.Search(ctx, "quazrix", 1); !errors.Is(err, context.Canceled) {
+		t.Errorf("esperava context.Canceled, veio %v", err)
+	}
+}
+
+// O app desistiu depois do RAWG responder: os itens sao gravados e a resposta
+// fica guardada, como se ele tivesse esperado.
+func TestBuscaGravaMesmoSeOClienteDesistirNoMeio(t *testing.T) {
+	pool := testPool(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	rawg := &fakeRawg{
+		search:      `{"count":1,"results":[{"id":"t-30","name":"Quazrix Kart","slug":"quazrix-kart"}]}`,
+		afterSearch: cancel,
+	}
+	s := NewService(rawg, NewStore(pool))
+	resp, err := s.Search(ctx, "quazrix kart", 1)
+	if err != nil || len(resp.Results) != 1 {
+		t.Fatalf("resposta: %s / %v", marshal(t, resp), err)
+	}
+	var name string
+	if err := pool.QueryRow(context.Background(), `SELECT name FROM games WHERE id = 't-30'`).Scan(&name); err != nil {
+		t.Fatalf("o item deveria estar gravado: %v", err)
+	}
+	if _, err := s.Search(context.Background(), "quazrix kart", 1); err != nil {
+		t.Fatal(err)
+	}
+	if _, n := rawg.calls(); n != 1 {
+		t.Errorf("a resposta deveria ter ficado guardada: %d chamadas ao RAWG", n)
+	}
+}
+
+// failingStore falha a gravacao de um id.
+type failingStore struct {
+	Store
+	failID string
+}
+
+func (f failingStore) UpsertFromSearch(ctx context.Context, g game, now time.Time) (string, error) {
+	if g.ID == f.failID {
+		return "", errors.New("falha de banco simulada")
+	}
+	return f.Store.UpsertFromSearch(ctx, g, now)
+}
+
+// Um item que nao foi gravado some da resposta (como no Kotlin), e a resposta
+// incompleta nao fica guardada.
+func TestBuscaIncompletaNaoFicaGuardada(t *testing.T) {
+	rawg := &fakeRawg{search: `{"count":2,"results":[` +
+		`{"id":"t-31","name":"Quazrix Um"},{"id":"t-32","name":"Quazrix Dois"}]}`}
+	s := NewService(rawg, failingStore{Store: NewStore(testPool(t)), failID: "t-32"})
+	resp, err := s.Search(context.Background(), "quazrix", 1)
+	if err != nil || !reflect.DeepEqual(ids(resp), []string{"t-31"}) {
+		t.Fatalf("resposta: %s / %v", marshal(t, resp), err)
+	}
+	_, _ = s.Search(context.Background(), "quazrix", 1)
+	if _, n := rawg.calls(); n != 2 {
+		t.Errorf("a resposta incompleta nao deveria ficar guardada: %d chamadas ao RAWG", n)
+	}
+}
+
+func TestSearchWords(t *testing.T) {
+	cases := map[string][]string{
+		"Dungeons & Dragons":  {"dungeons", "dragons"},
+		"  Far   Cry ":        {"far", "cry"},
+		"far FAR far":         {"far"},
+		`100% _\ ok`:          {"100", "ok"},
+		"Pokémon":             {"pokémon"},
+		"a b c d e f g h i j": {"a", "b", "c", "d", "e", "f", "g", "h"},
+		"%_ !":                {},
+	}
+	for q, want := range cases {
+		if got := searchWords(q); !reflect.DeepEqual(got, want) {
+			t.Errorf("searchWords(%q) = %v, esperava %v", q, got, want)
+		}
 	}
 }
