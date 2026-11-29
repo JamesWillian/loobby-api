@@ -6,10 +6,11 @@ import (
 	"time"
 )
 
-// searchCache substitui o Caffeine da busca: 10 minutos a partir da escrita,
-// ate 500 consultas. Ao lotar, descarta primeiro as vencidas e depois a mais
-// antiga. (O Caffeine descarta por frequencia de uso; a diferenca nao aparece
-// para o cliente, so muda qual consulta pode ir de novo ao RAWG.)
+// searchCache substitui o Caffeine da busca. Prazo e tamanho vem do
+// NewService (o Kotlin usava 10 minutos e 500 consultas). Ao lotar, descarta
+// primeiro as vencidas e depois a mais antiga. (O Caffeine descarta por
+// frequencia de uso; a diferenca nao aparece para o cliente, so muda qual
+// consulta pode ir de novo ao RAWG.)
 type searchCache struct {
 	mu    sync.Mutex
 	max   int

@@ -291,9 +291,11 @@ func TestGamesParametrosComoOSpring(t *testing.T) {
 	}
 }
 
+// Com o RAWG fora a busca cai nos jogos ja gravados; o 503 fica para quando
+// nada da tabela casa -- dai a consulta que nenhum jogo tem.
 func TestGamesRawgForaDa503(t *testing.T) {
 	h := gamesHandler(gamesPool(t), &rawgFalso{down: true})
-	rec := get(t, h, "/games/search?q=zelda")
+	rec := get(t, h, "/games/search?q=zzqx9nadacasa")
 	var env map[string]any
 	_ = json.Unmarshal(rec.Body.Bytes(), &env)
 	if rec.Code != 503 || env["message"] != "Catálogo de jogos temporariamente indisponível." {

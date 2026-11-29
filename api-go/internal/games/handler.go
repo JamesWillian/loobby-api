@@ -56,6 +56,8 @@ func (h *Handler) search(w http.ResponseWriter, r *http.Request) {
 
 	resp, err := h.svc.Search(r.Context(), q, page)
 	switch {
+	case err != nil && r.Context().Err() != nil:
+		clientGone(w)
 	case errors.Is(err, ErrSearchUnavailable):
 		httpx.WriteError(w, r, http.StatusServiceUnavailable, "Catálogo de jogos temporariamente indisponível.")
 	case err != nil:
@@ -70,6 +72,8 @@ func (h *Handler) details(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id") // ja decodificado, como o @PathVariable do Spring
 	d, err := h.svc.Details(r.Context(), id)
 	switch {
+	case err != nil && r.Context().Err() != nil:
+		clientGone(w)
 	case errors.Is(err, ErrNotFound):
 		httpx.WriteError(w, r, http.StatusNotFound, "Jogo "+id+" não encontrado")
 	case err != nil:
@@ -83,6 +87,17 @@ func (h *Handler) details(w http.ResponseWriter, r *http.Request) {
 // unexpected e a resposta do catch-all do ApiExceptionHandler.
 func unexpected(w http.ResponseWriter, r *http.Request) {
 	httpx.WriteError(w, r, http.StatusInternalServerError, "Unexpected error")
+}
+
+// statusClientClosedRequest e o 499 do nginx: o cliente fechou a conexao antes
+// da resposta.
+const statusClientClosedRequest = 499
+
+// clientGone: quem chamou desistiu -- o app cancela a busca anterior a cada
+// letra digitada. Ninguem vai ler esta resposta; o 499 serve para a linha "req"
+// do log mostrar um cancelamento, e nao um 503 ou 500 que nao aconteceu.
+func clientGone(w http.ResponseWriter) {
+	w.WriteHeader(statusClientClosedRequest)
 }
 
 // javaTrim: String.trim() do Java, que o @NotBlank usa -- remove so os

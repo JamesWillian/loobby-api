@@ -8,12 +8,14 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/JamesWillian/loobby-api/api-go/internal/jackson"
 )
 
 var (
-	// ErrSearchUnavailable vira 503: a busca nao tem cache local para cair.
+	// ErrSearchUnavailable vira 503: o RAWG esta fora e nenhum jogo ja gravado
+	// casa com a busca (ver searchCached).
 	ErrSearchUnavailable = errors.New("catalogo de jogos indisponivel")
 	// ErrNotFound vira 404: nem o cache nem o RAWG tem o jogo (ou o RAWG esta
 	// fora e o jogo nunca foi cacheado -- o Kotlin tambem responde 404 ai).
@@ -49,18 +51,50 @@ func NewService(rawg Rawg, store Store) *Service {
 		softTTL:  7 * 24 * time.Hour,
 		hardTTL:  30 * 24 * time.Hour,
 		now:      time.Now,
-		search:   newSearchCache(500, 10*time.Minute),
+		search:   newSearchCache(searchCacheSize, searchCacheTTL),
 		inflight: map[string]bool{},
 		slots:    make(chan struct{}, 4),
 	}
 }
 
+const (
+	// O Kotlin guardava a busca por 10 minutos, ate 500 consultas. Um dia e de
+	// proposito: o catalogo quase nao muda nesse prazo, e a busca e o que mais
+	// gasta a cota do RAWG. Cada resposta tem ate 20 resumos (uns 5 KB), entao
+	// 2000 consultas ficam em torno de 10 MB -- a maquina tem 1 GB.
+	searchCacheTTL  = 24 * time.Hour
+	searchCacheSize = 2000
+
+	// searchWriteTimeout limita as gravacoes de uma busca depois que quem chamou
+	// ja foi embora (ver Search).
+	searchWriteTimeout = 10 * time.Second
+
+	// cachedPageSize e o page_size da busca no RAWG (RawgConfig.SearchPageSize).
+	cachedPageSize = 20
+	// maxCachedPage: alem disso o OFFSET nao cabe no int32 da query.
+	maxCachedPage = 1000
+	// maxSearchWords limita quantas palavras viram padrao na busca local.
+	maxSearchWords = 8
+)
+
 // Search: proxy da busca do RAWG. Cada resultado e gravado no cache local, e a
-// resposta inteira fica 10 minutos em memoria pela consulta normalizada.
+// resposta inteira fica um dia em memoria pela consulta normalizada.
 //
 // A chave do cache usa trim + minusculas, mas o RAWG recebe a consulta como
 // veio -- igual ao @Cacheable do Kotlin. "Zelda" e "zelda " dividem a entrada,
 // e quem chegou primeiro define a resposta.
+//
+// Diferente do Kotlin, de proposito:
+//   - se quem chamou desiste antes do RAWG responder, devolve o erro do
+//     contexto (o handler responde 499) sem cair na tabela: nao ha a quem
+//     responder;
+//   - com o RAWG fora de verdade (ou o circuito aberto), cai nos jogos ja
+//     gravados (searchCached) em vez de responder 503 de cara;
+//   - depois que o RAWG respondeu, grava tudo mesmo que quem chamou desista no
+//     meio, e so guarda a resposta se nenhum item ficou de fora. Antes, o
+//     cancelamento no meio das gravacoes fazia os itens sumirem e a resposta
+//     incompleta ficava guardada (83 itens perdidos assim em producao ate
+//     29/11/2026).
 func (s *Service) Search(ctx context.Context, query string, page int) (SearchResponse, error) {
 	key := strings.ToLower(strings.TrimSpace(query)) + ":" + itoa(page)
 	if resp, ok := s.search.get(key, s.now()); ok {
@@ -69,8 +103,11 @@ func (s *Service) Search(ctx context.Context, query string, page int) (SearchRes
 
 	body, err := s.rawg.Search(ctx, query, page)
 	if err != nil {
+		if ctx.Err() != nil {
+			return SearchResponse{}, ctx.Err()
+		}
 		slog.Warn("RAWG indisponivel na busca", "q", query, "page", page, "err", err)
-		return SearchResponse{}, ErrSearchUnavailable
+		return s.searchCached(ctx, query, page)
 	}
 	root, _ := parseNode(body)
 
@@ -78,25 +115,85 @@ func (s *Service) Search(ctx context.Context, query string, page int) (SearchRes
 	if root.kind("results") == '[' {
 		_ = json.Unmarshal(root["results"], &items)
 	}
+
+	// O RAWG ja respondeu (e a cota ja foi gasta): gravar nao depende mais de
+	// quem chamou continuar esperando.
+	writeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), searchWriteTimeout)
+	defer cancel()
+
 	results := make([]Summary, 0, len(items))
+	complete := true
 	now := s.now()
 	for _, item := range items {
 		g, ok := parseGame(item)
 		if !ok {
 			continue
 		}
-		name, err := s.store.UpsertFromSearch(ctx, g, now)
+		name, err := s.store.UpsertFromSearch(writeCtx, g, now)
 		if err != nil {
 			// como o runCatching do Kotlin: o item some da resposta, a busca segue
 			slog.Warn("falha ao cachear item da busca", "id", g.ID, "err", err)
+			complete = false
 			continue
 		}
 		results = append(results, summaryOf(g, name))
 	}
 
 	resp := SearchResponse{Page: page, Count: root.asInt("count", len(results)), Results: results}
-	s.search.put(key, resp, s.now())
+	if complete {
+		s.search.put(key, resp, s.now())
+	}
 	return resp, nil
+}
+
+// searchCached e a reserva da busca: com o RAWG fora, procura pelo nome nos
+// jogos que ja estao na tabela games (os que alguem ja buscou ou abriu). A
+// resposta e parcial, entao nao entra no cache de buscas -- a proxima busca
+// tenta o RAWG de novo. Sem nenhum resultado continua 503: "nenhum jogo
+// encontrado" seria mentira, o jogo pode existir no RAWG.
+func (s *Service) searchCached(ctx context.Context, query string, page int) (SearchResponse, error) {
+	words := searchWords(query)
+	if len(words) == 0 || page < 1 || page > maxCachedPage {
+		return SearchResponse{}, ErrSearchUnavailable
+	}
+	rows, total, err := s.store.SearchCached(ctx, words, cachedPageSize, (page-1)*cachedPageSize)
+	if err != nil {
+		if ctx.Err() != nil {
+			return SearchResponse{}, ctx.Err()
+		}
+		slog.Warn("busca na tabela games falhou", "q", query, "err", err)
+		return SearchResponse{}, ErrSearchUnavailable
+	}
+	if len(rows) == 0 {
+		return SearchResponse{}, ErrSearchUnavailable
+	}
+	results := make([]Summary, len(rows))
+	for i, c := range rows {
+		results[i] = summaryOfCached(c)
+	}
+	slog.Info("busca respondida pela tabela games", "q", query, "page", page, "total", total)
+	return SearchResponse{Page: page, Count: total, Results: results}, nil
+}
+
+// searchWords quebra a consulta em palavras so de letras e digitos, em
+// minusculas e sem repetir: "Dungeons & Dragons" -> [dungeons dragons].
+func searchWords(query string) []string {
+	fields := strings.FieldsFunc(strings.ToLower(query), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+	seen := make(map[string]bool, len(fields))
+	words := make([]string, 0, len(fields))
+	for _, f := range fields {
+		if seen[f] {
+			continue
+		}
+		seen[f] = true
+		words = append(words, f)
+		if len(words) == maxSearchWords {
+			break
+		}
+	}
+	return words
 }
 
 // Details: read-through com TTL, exatamente na ordem de decisao do Kotlin.
@@ -149,7 +246,9 @@ func (s *Service) refreshOr(ctx context.Context, id string, fallback *cached) (D
 func (s *Service) refresh(ctx context.Context, id string) (Details, bool, error) {
 	body, err := s.rawg.Game(ctx, id)
 	if err != nil {
-		slog.Warn("RAWG indisponivel ao buscar jogo", "id", id, "err", err)
+		if ctx.Err() == nil { // quem chamou desistir nao e o RAWG fora
+			slog.Warn("RAWG indisponivel ao buscar jogo", "id", id, "err", err)
+		}
 		return Details{}, false, nil
 	}
 	if body == nil {
@@ -235,6 +334,15 @@ func summaryOf(g game, name string) Summary {
 	return Summary{
 		ID: g.ID, Slug: g.Slug, Name: name, BackgroundImage: g.BackgroundImage,
 		Released: dateString(g.Released), Rating: numberOf(g.Rating), Metacritic: g.Metacritic,
+	}
+}
+
+// summaryOfCached: o rating sai com a escala da coluna ("4.50"), como no
+// detalhe servido do cache.
+func summaryOfCached(c cached) Summary {
+	return Summary{
+		ID: c.ID, Slug: c.Slug, Name: c.Name, BackgroundImage: c.BackgroundImage,
+		Released: dateString(c.Released), Rating: numberOf(c.Rating), Metacritic: c.Metacritic,
 	}
 }
 

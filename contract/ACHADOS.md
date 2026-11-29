@@ -276,6 +276,9 @@ técnica do RAWG fica no log, fora da resposta.
 breaker de propósito (5 falhas consecutivas). Fica registrado aqui como
 comportamento esperado, não coberto pela suíte.
 
+**Hoje (Go):** antes do 503, a busca cai nos jogos já gravados na tabela `games`
+(§34).
+
 ---
 
 ## 13. `avatarUrl: null` mantém o avatar; quem limpa é `""`
@@ -661,6 +664,45 @@ Os cenários gravados do Kotlin não mandam token em `/auth/google`, por isso o
 **O anônimo que troca de usuário no login (e-mail ou Google) fica órfão**, com a
 conta e os dados dele. Nada o limpa nem o junta à conta de destino: é decisão de
 produto, não de contrato.
+
+## 34. A busca do app, cancelada a cada letra, abria o circuito para todo mundo
+
+*Medido no journal de produção do Go em 29/11/2026; a correção é do Go.*
+
+O app cancela a busca anterior a cada letra digitada. O nginx fecha a conexão com
+o Go, o `net/http` cancela o contexto da requisição, e a chamada ao RAWG em
+andamento volta com `context canceled`. O `RawgClient` contava isso como falha do
+RAWG: cinco cancelamentos seguidos (uma pessoa digitando "Dragonball Xenoverse")
+abriam o circuito por 2 minutos, e toda busca, de todo mundo, respondia 503 sem
+tocar o RAWG. De 16/11 a 29/11, 155 das 156 "falhas" da busca eram cancelamentos e
+1 era timeout do RAWG; o RAWG nunca respondeu status de erro. O circuito abriu em
+25/11 (duas vezes) e em 29/11.
+
+Junto vinha um segundo defeito: cancelada no meio das gravações, cada
+`UpsertFromSearch` falhava, o item sumia da resposta e a resposta incompleta
+ficava no cache (83 itens perdidos assim).
+
+**No Go está corrigido, e são diferenças deliberadas:**
+
+- o cancelamento de quem chamou não conta para o circuito, nem como falha nem
+  como sucesso; o timeout do próprio cliente HTTP continua contando;
+- a requisição cancelada responde 499 — ninguém lê, mas a linha `req` do log
+  deixa de mostrar um 503 que não aconteceu;
+- depois que o RAWG respondeu, as gravações seguem mesmo sem o cliente, e a
+  resposta só entra no cache se nenhum item falhou;
+- o cache de buscas vale um dia, com até 2000 consultas (o Kotlin: 10 minutos e
+  500);
+- com o RAWG fora de verdade, ou o circuito aberto, a busca cai nos jogos já
+  gravados em `games`: cada palavra no nome ou no slug sem hífens ("dragonball"
+  acha `dragon-ball-xenoverse`). O que vem de lá não entra no cache; sem nada que
+  case, continua o 503 do §12.
+
+O 404 de página além do fim (§21) continua contando como falha.
+
+Nenhum golden muda: os cenários gravados não cancelam requisição nem derrubam o
+RAWG. A cobertura é do lado Go: `TestCancelamentoDeQuemChamaNaoContaFalha`,
+`TestBuscaComRawgForaUsaATabela`, `TestBuscaGravaMesmoSeOClienteDesistirNoMeio` e
+vizinhos.
 
 ---
 
